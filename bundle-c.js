@@ -70,7 +70,8 @@ window.SANDBOX_HARNESS = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8
   }
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function toAr(n) { return String(n).replace(/[0-9]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'[Number(c)]; }); }
-  function num(n) { return '<span class="num">' + toAr(n) + '</span>'; }
+  function num(n) { return '<span class="num" dir="ltr">' + toAr(n) + '</span>'; }
+  function pair(a, b) { return '<span class="num" dir="ltr">' + a + '/' + b + '</span>'; }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function dayByN(n) { for (var i = 0; i < DAYS.length; i++) if (DAYS[i].d === n) return DAYS[i]; return null; }
 
@@ -140,11 +141,11 @@ window.SANDBOX_HARNESS = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8
             : '<h1>خلّصت المسار كله</h1><div class="themeEn">40 / 40</div><p class="dayline">رجّع أي يوم عايز تراجعه، أو ابدأ من الأول.</p>') +
         '</div>' +
         '<div class="heroSide">' +
-          '<div class="mapLabel">خط النهاية · ' + num(done) + ' من ' + num(TOTAL) + ' يوم</div>' +
+          '<div class="mapLabel">خط النهاية · ' + pair(done, TOTAL) + ' يوم</div>' +
           '<div class="finishbar"><i style="width:' + pct + '%"></i></div>' +
           '<div class="progressgrid" style="grid-template-columns:repeat(2,1fr)">' +
             '<div class="pstat"><b>' + num(st) + '</b><small>ستريك</small></div>' +
-            '<div class="pstat"><b>' + num(done) + '/' + num(TOTAL) + '</b><small>مكتمل</small></div>' +
+            '<div class="pstat"><b>' + pair(done, TOTAL) + '</b><small>مكتمل</small></div>' +
             target +
             '<div class="pstat"><b>' + num(S.startDay || 1) + '</b><small>بدأت من</small></div>' +
           '</div>' +
@@ -319,7 +320,7 @@ window.SANDBOX_HARNESS = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8
     var sn = document.getElementById('streakNum');
     if (sn) sn.textContent = streak();
     var lv = document.getElementById('levelNum');
-    if (lv) lv.textContent = toAr(doneCount()) + '/' + toAr(TOTAL);
+    if (lv) lv.innerHTML = pair(doneCount(), TOTAL);
     var pr = document.getElementById('dayProgress');
     if (pr) pr.style.width = Math.round((doneCount() / TOTAL) * 100) + '%';
   }
