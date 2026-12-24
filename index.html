@@ -776,6 +776,42 @@ pre.code .n{color:#ffcf7a}
 .spine { display: flex; align-items: center; gap: 7px; margin-top: 6px; font-size: 12.5px; color: var(--muted, #93a4bd); }
 .spine .slab { flex: 0 0 auto; font-size: 11px; padding: 1px 7px; border-radius: 6px; background: rgba(56, 211, 159, .12); color: #38d39f; border: 1px solid rgba(56, 211, 159, .28); }
 
+/* ============ dashboard pass (Dec 24) ============ */
+@media (min-width:1100px){ main{max-width:1180px} }
+.hero.dash{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:center;padding:16px}
+@media (min-width:900px){
+  .hero.dash{grid-template-columns:minmax(0,1.2fr) minmax(310px,.8fr);gap:34px;padding:26px 28px}
+}
+.heroMain{min-width:0}
+.heroCtas{margin-top:16px;gap:10px;align-items:center}
+.heroCtas .btn{min-height:46px}
+.startnote{margin:14px 0 0;font-size:12.5px;line-height:1.75;color:var(--dim);max-width:54ch;border-inline-start:2px solid var(--line2);padding-inline-start:11px}
+.heroSide{display:flex;flex-direction:column;justify-content:center;gap:11px;min-width:0}
+@media (min-width:900px){.heroSide{border-inline-start:1px solid var(--hair);padding-inline-start:28px}}
+.meterHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.meterHead b{font-size:34px;font-weight:800;line-height:1;letter-spacing:-.02em;color:var(--mint);font-variant-numeric:tabular-nums}
+.meterHead span{font-size:12px;color:var(--dim)}
+.heroSide .finishbar{height:8px;margin:0}
+.statrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:520px){.statrow{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+.mini{min-width:0}
+.mini b{display:block;font-size:17px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--txt)}
+.mini small{display:block;font-size:10.5px;color:var(--dim);margin-top:1px;line-height:1.35}
+.linkbtn{align-self:flex-start;background:none;border:0;padding:0;font-family:inherit;font-size:12px;color:var(--blue);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.unitcard .uhead .ustamp{margin-inline-start:auto;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:999px;padding:2px 9px;flex:0 0 auto}
+.unitcard .ucan{font-size:12.5px;font-weight:400;color:var(--dim);line-height:1.7;margin-top:8px}
+.ubar{height:5px;border-radius:99px;background:#0a1322;border:1px solid var(--line);overflow:hidden;margin-top:12px}
+.ubar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--mint));transition:width .7s var(--ease)}
+.unitcard{display:flex;flex-direction:column}
+.unitcard .ufoot{margin-top:auto;padding-top:10px;justify-content:space-between}
+.unitcard .days{margin-bottom:2px}
+.setgrid{display:grid;grid-template-columns:minmax(0,230px) minmax(0,230px) auto;gap:14px;align-items:end;justify-content:start}
+@media (max-width:620px){.setgrid{grid-template-columns:minmax(0,1fr);align-items:stretch}.setgrid .btn{justify-self:start}}
+.setgrid .fieldlab{min-width:0}
+.setgrid .fieldlab input{width:100%}
+.setgrid .btn{min-height:42px}
+.setnote{margin-top:12px}
+@media (min-width:1240px){.units{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
