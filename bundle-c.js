@@ -388,7 +388,7 @@ window.SANDBOX_HARNESS = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8
     bind();
     window.scrollTo(0, 0);
     var sn = document.getElementById('streakNum');
-    if (sn) sn.textContent = streak();
+    if (sn) sn.textContent = toAr(streak());
     var lv = document.getElementById('levelNum');
     if (lv) lv.innerHTML = pair(doneCount(), TOTAL);
     var pr = document.getElementById('dayProgress');
