@@ -49,10 +49,31 @@ window.SANDBOX_HARNESS = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8
 
 /* Course app: dashboard, day practice with sandboxed runner, unit checkpoints. */
 (function () {
-  var U = window.COURSE_UNITS || [];
-  var LS = 'node-course-v1';
+  var META = window.COURSE_UNIT_META || [];
+  var RAW = window.COURSE_DAYS || [];
+  var LS = 'node-course-v2';
   var DAYS = [];
-  U.forEach(function (u) { u.days.forEach(function (d) { DAYS.push(d); d.unit = u; }); });
+  var U = [];
+  /* Day numbers come from array position, never from the data: moving a day in
+     data/days.js renumbers it and leaves its exercise, tests and saved progress
+     alone, because progress is keyed by the day's stable id. */
+  (function buildUnits() {
+    var byUnit = {};
+    META.forEach(function (m) {
+      var u = { n: m.n, ar: m.ar, en: m.en, canAr: m.canAr, canEn: m.canEn, days: [] };
+      U.push(u); byUnit[m.n] = u;
+    });
+    RAW.forEach(function (d, i) {
+      var u = byUnit[d.unit];
+      if (!u) return;
+      d.d = i + 1;
+      d.key = d.id || ('day-' + d.d);
+      DAYS.push(d);
+      u.days.push(d);
+      d.unit = u;
+    });
+    U = U.filter(function (u) { return u.days.length > 0; });
+  })();
   var TOTAL = DAYS.length;
 
   var S = load();
@@ -116,7 +137,23 @@ window.SANDBOX_HARNESS = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8
   var app = document.getElementById('app');
   var view = { name: 'home' };
 
-  function go(name, opts) { view = { name: name }; if (opts) for (var k in opts) view[k] = opts[k]; render(); }
+  function go(name, opts) {
+    view = { name: name };
+    if (opts) for (var k in opts) view[k] = opts[k];
+    try {
+      var h = name === 'day' && view.n ? '#d' + view.n : (name === 'ck' && view.n ? '#u' + view.n : '');
+      if (h && location.hash !== h) history.replaceState(null, '', h);
+    } catch (e) {}
+    render();
+  }
+  /* A day is addressable: #d25 opens day 25, #u7 opens unit 7's checkpoint. */
+  function fromHash() {
+    var m = /^#d(\d+)$/.exec(location.hash || '');
+    if (m && dayByN(Number(m[1]))) { view = { name: 'day', n: Number(m[1]) }; return; }
+    m = /^#u(\d+)$/.exec(location.hash || '');
+    if (m) { view = { name: 'ck', n: Number(m[1]) }; }
+  }
+  fromHash();
 
   /* ---------------- home ---------------- */
   function homeView() {
@@ -138,7 +175,7 @@ window.SANDBOX_HARNESS = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8
               '<div class="themeEn">' + esc(nd.tEn) + '</div>' +
               '<div class="dayline">' + esc(nd.unit.ar) + ' · ' + toAr(nd.unit.days.length) + ' أيام في الوحدة</div>' +
               '<div class="row" style="margin-top:14px"><button class="btn primary" id="startToday">ابدأ تمرين النهارده</button></div>'
-            : '<h1>خلّصت المسار كله</h1><div class="themeEn">40 / 40</div><p class="dayline">رجّع أي يوم عايز تراجعه، أو ابدأ من الأول.</p>') +
+            : '<h1>خلّصت المسار كله</h1><div class="themeEn">' + TOTAL + ' / ' + TOTAL + '</div><p class="dayline">رجّع أي يوم عايز تراجعه، أو ابدأ من الأول.</p>') +
         '</div>' +
         '<div class="heroSide">' +
           '<div class="mapLabel">خط النهاية · ' + pair(done, TOTAL) + ' يوم</div>' +
@@ -157,7 +194,7 @@ window.SANDBOX_HARNESS = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8
         '<div class="units">' + U.map(function (u, i) {
           var locked = !unitUnlocked(u);
           var us = unitState(u.n);
-          var udone = u.days.filter(function (d) { return S.done[d.d]; }).length;
+          var udone = u.days.filter(function (d) { return S.done[d.key]; }).length;
           return '<div class="unitcard' + (locked ? ' locked' : '') + (us.passed ? ' passed' : '') + '" style="--i:' + i + '">' +
             '<div class="uhead">' +
               '<div class="unum">' + toAr(u.n) + '</div>' +
@@ -165,7 +202,7 @@ window.SANDBOX_HARNESS = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8
             '</div>' +
             '<div class="cando" style="font-size:13px;margin-top:8px">' + esc(u.canAr) + '</div>' +
             '<div class="days">' + u.days.map(function (d) {
-              var cls = S.done[d.d] ? 'done' : (nd && nd.d === d.d ? 'now' : '');
+              var cls = S.done[d.key] ? 'done' : (nd && nd.d === d.d ? 'now' : '');
               if (!dayUnlocked(d)) cls += ' locked';
               return '<button class="dchip ' + cls + '" data-day="' + d.d + '">' + toAr(d.d) + '</button>';
             }).join('') + '</div>' +
@@ -195,14 +232,16 @@ window.SANDBOX_HARNESS = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8
   function dayView(n) {
     var d = dayByN(n);
     if (!d) return homeView();
-    var code = S.code[d.d] !== undefined ? S.code[d.d] : d.task.starter;
-    var quizAns = S['q' + d.d] || {};
+    var code = S.code[d.key] !== undefined ? S.code[d.key] : d.task.starter;
+    var quizAns = S['q' + d.key] || {};
     return '<section class="screen daypage">' +
       '<div class="daymain">' +
         '<div class="taskhead">' +
           '<button class="backbtn" id="homeBtn">→</button>' +
-          '<div class="th"><div class="k">' + esc(d.unit.ar) + ' · يوم ' + toAr(d.d) + '</div><div class="n">' + esc(d.tAr) + '</div></div>' +
-          (S.done[d.d] ? '<span class="stamp ok">مكتمل</span>' : '') +
+          '<div class="th"><div class="k">' + esc(d.unit.ar) + ' · يوم ' + toAr(d.d) + '</div><div class="n">' + esc(d.tAr) + '</div>' +
+            (d.spine ? '<div class="spine"><span class="slab">في المشروع</span>' + esc(d.spine) + '</div>' : '') +
+          '</div>' +
+          (S.done[d.key] ? '<span class="stamp ok">مكتمل</span>' : '') +
         '</div>' +
 
         '<div class="panel"><div class="panelhead"><h2>الفكرة</h2><span class="sub">' + esc(d.tEn) + '</span></div>' +
@@ -365,26 +404,26 @@ window.SANDBOX_HARNESS = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8
     var d = dayByN(view.n);
     var editor = document.getElementById('editor');
     if (editor) {
-      editor.addEventListener('input', function () { S.code[d.d] = editor.value; save(); });
+      editor.addEventListener('input', function () { S.code[d.key] = editor.value; save(); });
       editor.addEventListener('keydown', function (e) {
         if (e.key === 'Tab') {
           e.preventDefault();
           var s = editor.selectionStart, en = editor.selectionEnd;
           editor.value = editor.value.slice(0, s) + '  ' + editor.value.slice(en);
           editor.selectionStart = editor.selectionEnd = s + 2;
-          S.code[d.d] = editor.value; save();
+          S.code[d.key] = editor.value; save();
         }
       });
     }
     var rc = document.getElementById('resetCode');
-    if (rc) rc.onclick = function () { S.code[d.d] = d.task.starter; save(); render(); };
+    if (rc) rc.onclick = function () { S.code[d.key] = d.task.starter; save(); render(); };
 
     var runBtn = document.getElementById('runBtn');
     if (runBtn) runBtn.onclick = function () {
       var out = document.getElementById('testOut');
       var st = document.getElementById('runState');
       var code = (document.getElementById('editor') || {}).value || '';
-      S.code[d.d] = code; save();
+      S.code[d.key] = code; save();
       st.textContent = 'بيتشغّل في sandbox معزول…';
       out.innerHTML = '';
       runBtn.disabled = true;
@@ -413,14 +452,14 @@ window.SANDBOX_HARNESS = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8
               (!r.ok ? '<div class="tdetail"><span class="tl">متوقع</span><code>' + esc(r.expect) + '</code><span class="tl">طلع</span><code>' + esc(r.got) + '</code></div>' : '') +
               '</div>';
           }).join('') + '</div>';
-        if (allOk) { S['ex' + d.d] = true; save(); }
+        if (allOk) { S['ex' + d.key] = true; save(); }
       });
     };
 
     app.querySelectorAll('.opt[data-qi]').forEach(function (el) {
       el.onclick = function () {
         var qi = Number(el.getAttribute('data-qi')), oi = Number(el.getAttribute('data-oi'));
-        var key = 'q' + d.d;
+        var key = 'q' + d.key;
         S[key] = S[key] || {};
         if (S[key][qi] !== undefined) return;
         S[key][qi] = oi; save(); render();
@@ -436,11 +475,11 @@ window.SANDBOX_HARNESS = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8
 
     var fin = document.getElementById('finishBtn');
     if (fin) fin.onclick = function () {
-      var qs = S['q' + d.d] || {};
+      var qs = S['q' + d.key] || {};
       var answered = Object.keys(qs).length;
-      if (!S['ex' + d.d]) { alert('لازم التمرين يعدّي الأول — شغّل الكود لحد ما كل حالات الاختبار تنجح.'); return; }
+      if (!S['ex' + d.key]) { alert('لازم التمرين يعدّي الأول — شغّل الكود لحد ما كل حالات الاختبار تنجح.'); return; }
       if (answered < d.quiz.length) { alert('جاوب على أسئلة اليوم كلها الأول.'); return; }
-      S.done[d.d] = today(); save();
+      S.done[d.key] = today(); save();
       var nd = nextDay();
       if (nd) go('day', { n: nd.d }); else go('home');
     };
